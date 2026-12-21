@@ -1,0 +1,50 @@
+# Only code is published in this repository: no imaging, patient or result files.
+
+# Imaging data
+*.dcm
+*.DCM
+*.nii
+*.nii.gz
+*.npy
+*.npz
+*.mha
+*.mhd
+*.raw
+*.nrrd
+
+# Tables, results and checkpoints
+*.csv
+*.xlsx
+*.xls
+*.pkl
+*.png
+*.jpg
+*.log
+
+# Data and output folders of the pipeline and the metrics
+dicom/
+nifti/
+totalseg_all/
+totalseg_bones/
+nifti_normalized/
+masked_ct/
+bone_union_mask/
+marrow_otsu/
+Ground_truth/
+GT/
+segmentation/
+vertebrae_dataset/
+results_all_bones/
+results_by_bone_group/
+results_vertebrae/
+results_table2/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
