@@ -72,13 +72,13 @@ totalseg_bones/<patient>_u/                       TotalSegmentator masks of the 
 nifti_normalized/<patient>_normalized.nii.gz      rescaled CT from step 2
 ```
 
-`OLD`, `NEW_1` and `NEW_2` are the subfolders of the expert masks; `metrics_by_bone_group.py` also reports summaries for `OLD` and for `NEW` (`NEW_1` and `NEW_2` pooled).
+`OLD`, `NEW_1` and `NEW_2` are the subfolders of the expert masks. `OLD` holds the 10 development patients of the article, who were used to select the extraction method and to design the refinements. `metrics_by_bone_group.py` also reports summaries for `OLD` and for `NEW` (`NEW_1` and `NEW_2` pooled).
 
 `metrics_vertebrae.py` reads a folder `vertebrae_dataset/` with the subfolders `GT/`, `segmentation/` (file names containing `binary`), `totalseg_bones/` and `nifti_normalized/`; the docstring of the script gives the accepted locations. It saves a checkpoint after each patient, so an interrupted run resumes where it stopped when the script is run again; `--max-seconds` stops a run after a given time.
 
 Each script writes its results in `results_all_bones/`, `results_by_bone_group/` or `vertebrae_dataset/results_vertebrae/`.
 
-`table2_summary.py`, run after the three metric scripts, computes the cohort summary of Table 2 from those per-patient results: mean, sample standard deviation and 95 % bootstrap confidence interval of the mean (10,000 resamples of patients, percentile method, fixed seed). It writes `results_table2/table2_summary.csv` and `table2_summary.txt`.
+`table2_summary.py`, run after the three metric scripts, computes the cohort summary of Table 2 from those per-patient results: mean, sample standard deviation and 95 % bootstrap confidence interval of the mean (10,000 resamples of patients, percentile method, fixed seed). As in the article, the 10 development patients (`OLD`) are excluded, which leaves 15 patients with all the bones and 60 with the vertebrae; with `--include-development` they are kept (25 and 70 patients). It writes `results_table2/table2_summary.csv` and `table2_summary.txt`.
 
 ### Definitions
 
@@ -87,3 +87,7 @@ Each script writes its results in `results_all_bones/`, `results_by_bone_group/`
 - HD95 (`h95` in the outputs) is the 95th percentile of the pooled symmetric surface distances, in millimetres, computed with the voxel spacing of the images (after the alignment, all the masks of a patient share the same voxel grid). The surface of a mask is the set of voxels removed by one binary erosion. In the vertebrae and bone-group metrics, both masks are restricted to the region before the surfaces are extracted.
 - The scripts also write specificity, negative predictive value, accuracy and the average surface distance, which are not reported in the article.
 - When the expert and automatic masks are both empty inside a bone group (`metrics_by_bone_group.py`) or inside the vertebrae (`metrics_vertebrae.py`), Dice and Jaccard are 1 by convention, and the surface distances are not defined (NaN). In `metrics_all_bones.py` (whole volume), two empty masks would give surface distances of 0 mm; this case does not occur in the study data.
+
+## License
+
+The code of this repository is released under the Apache License 2.0 (see `LICENSE`). TotalSegmentator and its pretrained weights are not included: they are downloaded separately and are distributed by their authors under their own license (Apache License 2.0 for the default `total` task).
