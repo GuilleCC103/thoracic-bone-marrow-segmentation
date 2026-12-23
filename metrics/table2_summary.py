@@ -2,6 +2,11 @@
 Cohort summary of the segmentation metrics (Table 2 of the article): mean, sample
 standard deviation and 95 % bootstrap confidence interval of the mean.
 
+As in the article, the 10 development patients (expert masks in the subfolder
+Ground_truth/OLD), who were used to select the extraction method and to design the
+refinements, are excluded: 15 patients with all the bones and 60 with the vertebrae.
+With --include-development, they are kept (25 and 70 patients).
+
 Run it after the three metric scripts, from the folder that contains metrics/:
 
     python metrics/table2_summary.py
@@ -24,8 +29,9 @@ Method:
     resampled means). Within each patient set, the same resamples are used for
     all the metrics.
   - Resampling is reproducible: the patients are put in a fixed order (a
-    permutation of their sorted identifiers drawn with seed 2026) and the
-    resample indices are drawn with numpy.random.default_rng(2026).
+    permutation of the sorted identifiers of all the patients, development
+    patients included, drawn with seed 2026) and the resample indices are drawn
+    with numpy.random.default_rng(2026).
 
 Outputs, in results_table2/:
   - table2_summary.csv: full-precision values.
@@ -40,6 +46,7 @@ import numpy as np
 
 SEED = 2026
 N_BOOTSTRAP = 10_000
+DEVELOPMENT_SUBFOLDER = "OLD"  # subfolder of Ground_truth/ with the expert masks of the development patients
 METRICS = ["dice", "jaccard", "h95", "ppv", "sensitivity"]
 LABELS = {"dice": "Dice", "jaccard": "Jaccard", "h95": "HD95 (mm)", "ppv": "PPV", "sensitivity": "Sensitivity"}
 DECIMALS = {"dice": 3, "jaccard": 3, "h95": 1, "ppv": 3, "sensitivity": 3}
@@ -99,6 +106,16 @@ def read_csv_rows(path, keep):
     return patients
 
 
+def read_development_patients(path):
+    """Patients whose expert mask is in the development subfolder."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        patients = {row["patient"] for row in csv.DictReader(f) if row["gt_group"] == DEVELOPMENT_SUBFOLDER}
+    if not patients:
+        raise ValueError(f"No patients of the subfolder {DEVELOPMENT_SUBFOLDER} in {path}; "
+                         "use --include-development to summarise all the patients")
+    return patients
+
+
 def fixed_order(all_ids):
     """Rank of every patient in a fixed random permutation (seed SEED) of the sorted identifiers."""
     numeric = all(i.isdigit() for i in all_ids)
@@ -133,13 +150,15 @@ def main():
                         help="metrics_per_patient_and_bone_group.csv (default: in <root>/results_by_bone_group)")
     parser.add_argument("--vertebrae", type=Path,
                         help="vertebrae_metrics_per_patient.csv (default: in <root>/vertebrae_dataset/results_vertebrae)")
+    parser.add_argument("--include-development", action="store_true",
+                        help="keep the development patients (default: excluded, as in Table 2 of the article)")
     parser.add_argument("--output", type=Path, help="output folder (default: <root>/results_table2)")
     args = parser.parse_args()
     root = args.root
 
     all_bones = read_all_bones(args.all_bones or root / "results_all_bones" / "metrics_results.txt")
-    vertebrae_group = read_csv_rows(args.by_group or root / "results_by_bone_group" / "metrics_per_patient_and_bone_group.csv",
-                                    keep=lambda r: r["bone_group"] == "vertebrae")
+    by_group = args.by_group or root / "results_by_bone_group" / "metrics_per_patient_and_bone_group.csv"
+    vertebrae_group = read_csv_rows(by_group, keep=lambda r: r["bone_group"] == "vertebrae")
     vertebrae_only = read_csv_rows(
         args.vertebrae or root / "vertebrae_dataset" / "results_vertebrae" / "vertebrae_metrics_per_patient.csv",
         keep=lambda r: r["bone"] == "vertebrae")
@@ -151,6 +170,10 @@ def main():
     vertebrae = {**vertebrae_group, **vertebrae_only}
 
     order = fixed_order(set(all_bones) | set(vertebrae))
+    if not args.include_development:
+        development = read_development_patients(by_group)
+        all_bones = {pid: values for pid, values in all_bones.items() if pid not in development}
+        vertebrae = {pid: values for pid, values in vertebrae.items() if pid not in development}
     sets = [("All bones", all_bones), ("Vertebrae", vertebrae)]
 
     out_dir = args.output or root / "results_table2"
